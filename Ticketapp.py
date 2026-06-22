@@ -173,7 +173,7 @@ def perbarui_cache_analitik_internal():
         for row in semua_tiket:
             while len(row) < 18: row.append("-") 
             
-            val_waktu = row[1].strip()     
+            val_waktu = row[1].strip()    
             val_bagian = row[2].strip()    
             val_mesin = row[3].strip()     
             val_detail = row[4].strip()
@@ -328,7 +328,7 @@ def done_tiket(ticket_id):
         if row[0] == ticket_id:
             waktu_submit = safe_parse_date(row[1]) 
             waktu_app = safe_parse_date(row[8]) 
-            waktu_done = datetime.now()                                   
+            waktu_done = datetime.now()                                       
             
             detik_respond = hitung_menit_kerja_nyata(waktu_submit, waktu_app)
             detik_repair = hitung_menit_kerja_nyata(waktu_app, waktu_done)
@@ -361,6 +361,28 @@ def done_tiket(ticket_id):
             kirim_notif_telegram(pesan_tele)
             break
     return redirect(url_for('halaman_mekanik'))
+
+# 🟢 DASHBOARD MEKANIK (DITAMBAHKAN AGAR TIDAK CRASH)
+@app.route('/mekanik')
+def halaman_mekanik():
+    try:
+        semua_data = sheet.get_all_values()
+        if len(semua_data) <= 1:
+            return render_template('mekanik.html', tickets=[])
+            
+        baris_tiket = semua_data[1:]
+        list_tiket = []
+        
+        for row in baris_tiket:
+            while len(row) < 18: 
+                row.append("-")
+            list_tiket.append(row)
+            
+        list_tiket.reverse() 
+        
+        return render_template('mekanik.html', tickets=list_tiket)
+    except Exception as e:
+        return f"<h1>❌ Gagal memuat data dashboard mekanik: {e}</h1>", 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
