@@ -16,26 +16,22 @@ app = Flask(__name__)
 # =====================================================================
 # 🔒 BRANKAS RAHASIA (ENVIRONMENT VARIABLES)
 # =====================================================================
-# Nilai asli token ditarik dari sistem server, bukan ditulis manual di sini
 IMGBB_API_KEY = os.environ.get("IMGBB_API_KEY")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 CONTACT_BOOK = { "DAS_GROUP": "-1003847385701" }
 
-# Mengonversi string JSON credentials dari server menjadi dictionary Python
 google_creds_raw = os.environ.get("GOOGLE_CREDENTIALS_JSON")
 if not google_creds_raw:
     raise ValueError("Error: GOOGLE_CREDENTIALS_JSON tidak ditemukan di Environment Variables!")
 
 creds_dict = json.loads(google_creds_raw)
 
-# Akses Google Sheets menggunakan Service Account Info (Info Dict)
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive"]
 creds = Credentials.from_service_account_info(creds_dict, scopes=SCOPES)
 client = gspread.authorize(creds)
 sheet = client.open("ticket").sheet1
 # =====================================================================
 
-# 🟢 FUNGSI PENERJEMAH TANGGAL PINTAR (ANTI-CRASH)
 def safe_parse_date(date_str):
     if not date_str or date_str == "-":
         return datetime.now()
@@ -53,7 +49,6 @@ def safe_parse_date(date_str):
             continue
     return datetime.now()
 
-# 🟢 VARIABLE CACHE ANALITIK (RAM SERVER)
 CACHED_CHART_DATA = {
     "raw_tickets": [], 
     "bagian": {"labels": [], "values": []},
@@ -62,7 +57,6 @@ CACHED_CHART_DATA = {
     "mekanik": {"labels": [], "values": []}
 }
 
-# 🟢 FUNGSI UPLOAD FOTO KE CLOUD IMGBB
 def upload_ke_imgbb(base64_string):
     if not base64_string or base64_string == "-":
         return "Tidak ada foto", "-"
@@ -82,7 +76,6 @@ def upload_ke_imgbb(base64_string):
         print("Error ImgBB:", e)
         return "Error Upload", "-"
 
-# --- FUNGSI SLA ---
 def hitung_menit_kerja_nyata(start, end):
     if start > end: return 0
     total_detik = 0
@@ -109,7 +102,6 @@ def kirim_notif_telegram(pesan):
             requests.get(url, params=params, timeout=5)
         except: pass
 
-# 🟢 PATROLI PENDING
 def patroli_tiket_pending():
     try:
         waktu_sekarang_jam = datetime.now()
@@ -155,7 +147,6 @@ def patroli_tiket_pending():
     except Exception as e:
         print(f"Gagal patroli pending: {e}")
 
-# 🟢 REFRESH CACHE ANALITIK
 def perbarui_cache_analitik_internal():
     global CACHED_CHART_DATA
     try:
@@ -222,8 +213,15 @@ scheduler.add_job(func=patroli_tiket_pending, trigger="interval", seconds=10)
 scheduler.add_job(func=perbarui_cache_analitik_internal, trigger="interval", seconds=30)
 scheduler.start()
 
+# 🟢 RUTE BARU: PORTAL UTAMA PILIHAN MENU
 @app.route('/')
-def home(): return render_template('index.html')
+def home(): 
+    return render_template('menu.html')
+
+# 🟢 RUTE BARU: HALAMAN INPUT TIKETING (Pindahan dari '/')
+@app.route('/ticketing')
+def halaman_ticketing(): 
+    return render_template('index.html')
 
 @app.route('/report')
 def halaman_report(): return render_template('report.html')
@@ -231,7 +229,6 @@ def halaman_report(): return render_template('report.html')
 @app.route('/api/chart-data')
 def api_chart_data(): return CACHED_CHART_DATA
 
-# 🟢 SUBMIT TIKET BARU (Formasi Kotak 18 Kolom A-R)
 @app.route('/submit', methods=['POST'])
 def submit_tiket():
     bagian = request.form.get('bagian_mesin')
@@ -261,9 +258,9 @@ def submit_tiket():
         f"📸 <b>Bukti Foto:</b> <a href='{link_foto}'>Klik untuk melihat</a>"
     )
     kirim_notif_telegram(pesan_baru)
-    return redirect(url_for('home', success='true'))
+    # Redirect diarahkan balik ke halaman ticketing, bukan portal utama
+    return redirect(url_for('halaman_ticketing', success='true'))
 
-# 🟢 APPROVE TIKET
 @app.route('/approve/<ticket_id>', methods=['POST'])
 def approve_tiket(ticket_id):
     nama_mekanik = request.form.get('nama_mekanik')
@@ -316,7 +313,6 @@ def halaman_upload_foto(ticket_id):
         
     return render_template('upload_foto.html', t=tiket_terpilih)
 
-# 🟢 DONE TIKET
 @app.route('/done/<ticket_id>', methods=['POST'])
 def done_tiket(ticket_id):
     foto_selesai_b64 = request.form.get('foto_selesai_base64')
@@ -362,7 +358,6 @@ def done_tiket(ticket_id):
             break
     return redirect(url_for('halaman_mekanik'))
 
-# 🟢 DASHBOARD MEKANIK (DITAMBAHKAN AGAR TIDAK CRASH)
 @app.route('/mekanik')
 def halaman_mekanik():
     try:

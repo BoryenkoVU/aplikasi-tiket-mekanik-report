@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Aplikasi Online</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #1e1e1e;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            max-width: 900px;
+            width: 100%;
+        }
+        h1 {
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            color: #4ec9b0;
+        }
+        p {
+            color: #cccccc;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        .menu-card {
+            background-color: #252526;
+            border: 1px solid #333333;
+            border-radius: 12px;
+            padding: 30px;
+            text-decoration: none;
+            color: #ffffff;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+        .menu-card:hover {
+            transform: translateY(-5px);
+            border-color: #4ec9b0;
+            background-color: #2d2d30;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+        .menu-card h2 {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+            color: #569cd6;
+        }
+        .menu-card p {
+            font-size: 0.9rem;
+            color: #aaaaaa;
+            margin-bottom: 0;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Selamat Datang di Portal Aplikasi</h1>
+        <p>Silakan pilih menu tujuan Anda di bawah ini:</p>
+        
+        <div class="menu-grid">
+            <a href="/ticketing" class="menu-card">
+                <div class="icon">🎫</div>
+                <h2>Halaman Ticketing</h2>
+                <p>Formulir pelaporan kerusakan mesin produksi baru.</p>
+            </a>
+
+            <a href="/mekanik" class="menu-card">
+                <div class="icon">🛠️</div>
+                <h2>Dashboard Mekanik</h2>
+                <p>Validasi approval dan penyelesaian perbaikan oleh mekanik.</p>
+            </a>
+
+            <a href="/report" class="menu-card">
+                <div class="icon">📊</div>
+                <h2>Report & Chart</h2>
+                <p>Visualisasi analitik data kerusakan dan performa SLA.</p>
+            </a>
+        </div>
+    </div>
+
+</body>
+</html>
