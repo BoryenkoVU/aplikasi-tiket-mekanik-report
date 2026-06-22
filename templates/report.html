@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Report Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    
+    <style>
+        :root { --oracle-blue: #00355f; --oracle-light: #f4f6f8; }
+        body { font-family: 'Segoe UI', Arial; background-color: var(--oracle-light); margin: 0; padding: 20px; }
+        
+        .header { background-color: var(--oracle-blue); color: white; padding: 20px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .badge-live { background: #28a745; color: white; padding: 6px 12px; border-radius: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+
+        /* 🟢 MENU UTAMA (12 KARTU SEKARANG) */
+        .menu-grid { display: flex; gap: 15px; margin-top: 30px; flex-wrap: wrap; justify-content: center; max-width: 1100px; margin-left: auto; margin-right: auto; }
+        .menu-card { background: white; padding: 25px 15px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); flex: 1; min-width: 180px; max-width: 220px; text-align: center; cursor: pointer; transition: all 0.3s ease; border-bottom: 4px solid var(--oracle-blue); }
+        .menu-card.all-charts { border-bottom: 4px solid #28a745; width: 100%; max-width: 100%; min-width: 100%; padding: 20px; }
+        .menu-card.area-card { border-bottom: 4px solid #fd7e14; } /* Warna Beda Buat Area Bagian */
+        .menu-card:hover { transform: translateY(-4px); box-shadow: 0 6px 12px rgba(0,0,0,0.15); background-color: #f8fbff; }
+        .menu-icon { font-size: 35px; margin-bottom: 10px; }
+        .menu-title { font-size: 13px; font-weight: bold; color: var(--oracle-blue); margin: 0; }
+
+        /* PANEL FILTER & KONTROL */
+        .kontrol-navigasi { display: flex; gap: 15px; margin-top: 20px; }
+        .btn-kembali { background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; }
+        .btn-kembali:hover { background: #c82333; }
+
+        .filter-bar { background: white; padding: 20px; border-radius: 4px; margin-top: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; }
+        .filter-group { display: flex; flex-direction: column; gap: 6px; }
+        .filter-group label { font-size: 11px; font-weight: bold; color: var(--oracle-blue); text-transform: uppercase; }
+        .filter-group select, .filter-group input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: 'Segoe UI'; font-size: 13px; font-weight: 500; min-width: 140px; }
+        .btn-reset { background: #6c757d; color: white; border: none; padding: 9px 18px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: bold; height: 36px; }
+
+        .info-status { width: 100%; margin-top: 5px; font-size: 12px; color: #666; font-style: italic; }
+
+        /* TAMPILAN GRAFIK */
+        .dashboard-grid { margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap; }
+        .card { flex: 1; min-width: 450px; background: white; padding: 20px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); box-sizing: border-box; }
+        .chart-container-full { position: relative; height: 40vh; width: 100%; padding-top: 25px; }
+        h3 { color: var(--oracle-blue); margin-top: 0; margin-bottom: 5px; font-size: 16px; border-bottom: 2px solid #e9ecef; padding-bottom: 8px; }
+        .title-area { color: #fd7e14; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2>🏭 Machine Downtime Analytics Portal</h2>
+        <div><span class="badge-live" id="statusIndicator">🔄 Memuat Data...</span></div>
+    </div>
+
+    <div id="halamanMenuUtama" class="menu-grid">
+        <div class="menu-card all-charts" onclick="bukaGrafik('ALL')">
+            <div class="menu-icon">🖥️</div><p class="menu-title">Tampilkan Semua Grafik Laporan</p>
+        </div>
+        <div class="menu-card" onclick="bukaGrafik('cardBagian')"><div class="menu-icon">📊</div><p class="menu-title">Frekuensi Bagian</p></div>
+        <div class="menu-card" onclick="bukaGrafik('cardMesin')"><div class="menu-icon">🍩</div><p class="menu-title">Frekuensi Mesin</p></div>
+        <div class="menu-card" onclick="bukaGrafik('cardTipe')"><div class="menu-icon">🏷️</div><p class="menu-title">Frekuensi Tipe</p></div>
+        <div class="menu-card" onclick="bukaGrafik('cardDetail')"><div class="menu-icon">🔧</div><p class="menu-title">Detail Kerusakan</p></div>
+        <div class="menu-card" onclick="bukaGrafik('cardMekanik')"><div class="menu-icon">👨‍🔧</div><p class="menu-title">Kerja Mekanik</p></div>
+        
+        <div class="menu-card" onclick="bukaGrafik('cardRespond')"><div class="menu-icon">⏱️</div><p class="menu-title">Respond Time per Mesin</p></div>
+        <div class="menu-card" onclick="bukaGrafik('cardRepair')"><div class="menu-icon">🛠️</div><p class="menu-title">Repair Time per Mesin</p></div>
+        <div class="menu-card" onclick="bukaGrafik('cardTotalTime')"><div class="menu-icon">⏳</div><p class="menu-title">Total Downtime per Mesin</p></div>
+
+        <div class="menu-card area-card" onclick="bukaGrafik('cardRespondArea')"><div class="menu-icon">⏱️</div><p class="menu-title">Respond Time per Bagian</p></div>
+        <div class="menu-card area-card" onclick="bukaGrafik('cardRepairArea')"><div class="menu-icon">🛠️</div><p class="menu-title">Repair Time per Bagian</p></div>
+        <div class="menu-card area-card" onclick="bukaGrafik('cardTotalTimeArea')"><div class="menu-icon">⏳</div><p class="menu-title">Total Downtime per Bagian</p></div>
+    </div>
+
+    <div id="halamanGrafikAktif" style="display: none;">
+        <div class="kontrol-navigasi"><button class="btn-kembali" onclick="kembaliKeMenu()">⬅️ Kembali ke Menu Utama</button></div>
+
+        <div class="filter-bar">
+            <div class="filter-group"><label>📅 Tanggal:</label><input type="date" id="filterTanggal" onchange="jalankanFilterMultiDimensi('TANGGAL')"></div>
+            <div class="filter-group">
+                <label>🌙 Bulan:</label>
+                <select id="filterBulan" onchange="jalankanFilterMultiDimensi('BULAN')">
+                    <option value="SEMUA">-- Semua Bulan --</option>
+                    <option value="0">Januari</option><option value="1">Februari</option><option value="2">Maret</option><option value="3">April</option>
+                    <option value="4">Mei</option><option value="5">Juni</option><option value="6">Juli</option><option value="7">Agustus</option>
+                    <option value="8">September</option><option value="9">Oktobor</option><option value="10">November</option><option value="11">Desember</option>
+                </select>
+            </div>
+            <div class="filter-group"><label>🚀 Tahun:</label><select id="filterTahun" onchange="jalankanFilterMultiDimensi('TAHUN')"><option value="SEMUA">-- Semua Tahun --</option></select></div>
+            
+            <div class="filter-group"><label>⚙️ Pilih Mesin:</label><select id="filterMesin" onchange="jalankanFilterMultiDimensi('MESIN')"><option value="ALL">-- Semua Mesin --</option></select></div>
+
+            <div class="filter-group">
+                <label>📊 Tampilan Grafik:</label>
+                <select id="pilihGrafik" onchange="toggleTampilanGrafik()">
+                    <option value="ALL">-- Semua Grafik --</option>
+                    <option value="BAGIAN">Frekuensi Bagian Mesin</option>
+                    <option value="MESIN">Frekuensi per Mesin</option>
+                    <option value="TIPE">Frekuensi Tipe</option>
+                    <option value="DETAIL">Detail Kerusakan</option>
+                    <option value="MEKANIK">Produktivitas Mekanik</option>
+                    <option value="RESPOND">Respond Time (Mesin)</option>
+                    <option value="REPAIR">Repair Time (Mesin)</option>
+                    <option value="TOTAL_TIME">Total Downtime (Mesin)</option>
+                    <option value="RESPOND_AREA">Respond Time (Bagian)</option>
+                    <option value="REPAIR_AREA">Repair Time (Bagian)</option>
+                    <option value="TOTAL_TIME_AREA">Total Downtime (Bagian)</option>
+                </select>
+            </div>
+
+            <button class="btn-reset" onclick="resetSemuaFilter()">Reset Filter</button>
+            <div class="info-status" id="filterInfo"></div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card" id="cardBagian"><h3>📊 Frekuensi Kerusakan per Bagian Mesin</h3><div class="chart-container-full"><canvas id="chartBagien"></canvas></div></div>
+            <div class="card" id="cardMesin"><h3>🍩 Frekuensi Kerusakan per Mesin</h3><div class="chart-container-full"><canvas id="chartMesin"></canvas></div></div>
+            <div class="card" id="cardTipe"><h3>🏷️ Frekuensi per Tipe Jenis Masalah</h3><div class="chart-container-full"><canvas id="chartTipe"></canvas></div></div>
+            <div class="card" id="cardDetail"><h3>🔧 Frekuensi Detail Kerusakan</h3><div class="chart-container-full"><canvas id="chartDetail"></canvas></div></div>
+            <div class="card" id="cardMekanik"><h3>👨‍🔧 Beban Kerja / Produktivitas Mekanik</h3><div class="chart-container-full"><canvas id="chartMekanik"></canvas></div></div>
+            
+            <div class="card" id="cardRespond"><h3>⏱️ Total SLA Respond Time per Mesin</h3><div class="chart-container-full"><canvas id="chartRespond"></canvas></div></div>
+            <div class="card" id="cardRepair"><h3>🛠️ Total SLA Repair Time per Mesin</h3><div class="chart-container-full"><canvas id="chartRepair"></canvas></div></div>
+            <div class="card" id="cardTotalTime"><h3>⏳ Akumulasi Total Downtime per Mesin</h3><div class="chart-container-full"><canvas id="chartTotalTime"></canvas></div></div>
+
+            <div class="card" id="cardRespondArea"><h3 class="title-area">⏱️ Total SLA Respond Time per Bagian Area</h3><div class="chart-container-full"><canvas id="chartRespondArea"></canvas></div></div>
+            <div class="card" id="cardRepairArea"><h3 class="title-area">🛠️ Total SLA Repair Time per Bagian Area</h3><div class="chart-container-full"><canvas id="chartRepairArea"></canvas></div></div>
+            <div class="card" id="cardTotalTimeArea"><h3 class="title-area">⏳ Akumulasi Total Downtime per Bagian Area</h3><div class="chart-container-full"><canvas id="chartTotalTimeArea"></canvas></div></div>
+        </div>
+    </div>
+
+    <script>
+        Chart.register(ChartDataLabels);
+
+        let DATA_MASTER_TIKET = [];
+        let TAHUN_TERSEDIA = new Set();
+        let MESIN_TERSEDIA = new Set();
+
+        // 🟢 FUNGSI KONVERSI WAKTU
+        function timeToMinutes(timeStr) {
+            if (!timeStr || timeStr === "-" || timeStr === "") return 0;
+            let parts = timeStr.split(':');
+            if (parts.length !== 3) return 0;
+            return parseInt(parts[0]) * 60 + parseInt(parts[1]) + (parseInt(parts[2]) / 60);
+        }
+        function minutesToTime(mins) {
+            if (isNaN(mins) || mins <= 0) return "00:00:00";
+            let h = Math.floor(mins / 60); let m = Math.floor(mins % 60); let s = Math.round((mins * 60) % 60);
+            if (s === 60) { s = 0; m += 1; } if (m === 60) { m = 0; h += 1; }
+            return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        }
+
+        function bukaGrafik(idGrafik) {
+            document.getElementById('halamanMenuUtama').style.display = 'none';
+            document.getElementById('halamanGrafikAktif').style.display = 'block';
+
+            // TAMBAHIN ID BARU KE LIST HIDE
+            const semuaCards = ['cardBagian', 'cardMesin', 'cardTipe', 'cardDetail', 'cardMekanik', 'cardRespond', 'cardRepair', 'cardTotalTime', 'cardRespondArea', 'cardRepairArea', 'cardTotalTimeArea'];
+            semuaCards.forEach(id => document.getElementById(id).style.display = 'none');
+            const dropdownGrafik = document.getElementById('pilihGrafik');
+
+            if (idGrafik === 'ALL') {
+                semuaCards.forEach(id => document.getElementById(id).style.display = 'block');
+                dropdownGrafik.value = "ALL";
+            } else {
+                document.getElementById(idGrafik).style.display = 'block';
+                if (idGrafik === 'cardBagian') dropdownGrafik.value = "BAGIAN";
+                if (idGrafik === 'cardMesin') dropdownGrafik.value = "MESIN";
+                if (idGrafik === 'cardTipe') dropdownGrafik.value = "TIPE";
+                if (idGrafik === 'cardDetail') dropdownGrafik.value = "DETAIL";
+                if (idGrafik === 'cardMekanik') dropdownGrafik.value = "MEKANIK";
+                if (idGrafik === 'cardRespond') dropdownGrafik.value = "RESPOND";
+                if (idGrafik === 'cardRepair') dropdownGrafik.value = "REPAIR";
+                if (idGrafik === 'cardTotalTime') dropdownGrafik.value = "TOTAL_TIME";
+                if (idGrafik === 'cardRespondArea') dropdownGrafik.value = "RESPOND_AREA";
+                if (idGrafik === 'cardRepairArea') dropdownGrafik.value = "REPAIR_AREA";
+                if (idGrafik === 'cardTotalTimeArea') dropdownGrafik.value = "TOTAL_TIME_AREA";
+            }
+            jalankanFilterMultiDimensi('ALL');
+        }
+
+        function kembaliKeMenu() {
+            document.getElementById('halamanGrafikAktif').style.display = 'none';
+            document.getElementById('halamanMenuUtama').style.display = 'flex';
+        }
+
+        // --- DEKLARASI 11 CHART ---
+        function createBarChart(ctxId, label, color) {
+            return new Chart(document.getElementById(ctxId).getContext('2d'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: label, data: [], backgroundColor: color, borderColor: color, borderWidth: 1 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', offset: 2, formatter: v => v + ' Kasus', font: { weight: 'bold', size: 10 } } }, scales: { y: { beginAtZero: true, grace: '15%' } } }
+            });
+        }
+        function createTimeBarChart(ctxId, label, color) {
+            return new Chart(document.getElementById(ctxId).getContext('2d'), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: label, data: [], backgroundColor: color, borderColor: color, borderWidth: 1 }] },
+                options: { 
+                    responsive: true, maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false }, 
+                        tooltip: { callbacks: { label: (ctx) => 'Waktu: ' + minutesToTime(ctx.raw) } },
+                        datalabels: { anchor: 'end', align: 'top', offset: 2, color: '#333', formatter: v => minutesToTime(v), font: { weight: 'bold', size: 10 } } 
+                    }, 
+                    scales: { y: { beginAtZero: true, grace: '15%', ticks: { callback: v => v + ' Min' } } } 
+                }
+            });
+        }
+
+        const chartBagian = createBarChart('chartBagien', 'Kasus', 'rgba(0, 53, 95, 0.85)');
+        const chartMekanik = createBarChart('chartMekanik', 'Tiket', 'rgba(102, 16, 242, 0.85)');
+        
+        const ctxMesin = document.getElementById('chartMesin').getContext('2d');
+        const chartMesin = new Chart(ctxMesin, { type: 'doughnut', data: { labels: [], datasets: [{ data: [], backgroundColor: ['#00355f', '#28a745', '#ffc107', '#dc3545', '#17a2b8', '#6610f2', '#fd7e14', '#e83e8c'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { size: 10, weight: 'bold' } } }, datalabels: { formatter: (v, ctx) => { let s=0; ctx.chart.data.datasets[0].data.map(d=>s+=d); return (v*100/s).toFixed(1)+"%"; }, color: '#fff', font: { weight: 'bold', size: 11 } } } } });
+
+        const ctxTipe = document.getElementById('chartTipe').getContext('2d');
+        const chartTipe = new Chart(ctxTipe, { type: 'doughnut', data: { labels: [], datasets: [{ data: [], backgroundColor: ['#fd7e14', '#20c997', '#6c757d', '#00355f'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { size: 10, weight: 'bold' } } }, datalabels: { formatter: (v, ctx) => { let s=0; ctx.chart.data.datasets[0].data.map(d=>s+=d); return (v*100/s).toFixed(1)+"%"; }, color: '#fff', font: { weight: 'bold', size: 11 } } } } });
+
+        const ctxDetail = document.getElementById('chartDetail').getContext('2d');
+        const chartDetail = new Chart(ctxDetail, { type: 'bar', data: { labels: [], datasets: [{ data: [], backgroundColor: 'rgba(23, 162, 184, 0.85)', borderWidth: 1 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'right', offset: 5, formatter: v => v + ' Kasus', font: { weight: 'bold', size: 10 } } }, scales: { x: { beginAtZero: true, grace: '10%' } } } });
+
+        // Chart SLA Waktu (Mesin)
+        const chartRespond = createTimeBarChart('chartRespond', 'Menit', 'rgba(255, 193, 7, 0.85)');
+        const chartRepair = createTimeBarChart('chartRepair', 'Menit', 'rgba(40, 167, 69, 0.85)');
+        const chartTotalTime = createTimeBarChart('chartTotalTime', 'Menit', 'rgba(220, 53, 69, 0.85)');
+
+        // 🟢 Chart SLA Waktu (Bagian Area)
+        const chartRespondArea = createTimeBarChart('chartRespondArea', 'Menit', 'rgba(253, 126, 20, 0.85)');
+        const chartRepairArea = createTimeBarChart('chartRepairArea', 'Menit', 'rgba(23, 162, 184, 0.85)');
+        const chartTotalTimeArea = createTimeBarChart('chartTotalTimeArea', 'Menit', 'rgba(102, 16, 242, 0.85)');
+
+        function toggleTampilanGrafik() {
+            let val = document.getElementById('pilihGrafik').value;
+            if(val === 'ALL') { bukaGrafik('ALL'); return; }
+            
+            // Format ID untuk string yang ada '_AREA' nya
+            let parts = val.split('_');
+            let id = 'card' + parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
+            if(parts.length > 1 && parts[1] === 'TIME') id += 'Time';
+            if(parts[parts.length - 1] === 'AREA') id += 'Area';
+            
+            bukaGrafik(id);
+        }
+
+        // 🟢 ENGINE FILTER UTAMA
+        function jalankanFilterMultiDimensi(sumberPemicu) {
+            const valTgl = document.getElementById('filterTanggal').value; 
+            const valBln = document.getElementById('filterBulan').value;     
+            const valThn = document.getElementById('filterTahun').value;     
+            const valMesin = document.getElementById('filterMesin').value;     
+
+            if (sumberPemicu === 'TANGGAL' && valTgl !== "") {
+                document.getElementById('filterBulan').value = "SEMUA";
+                document.getElementById('filterTahun').value = "SEMUA";
+            } else if ((sumberPemicu === 'BULAN' || sumberPemicu === 'TAHUN') && (valBln !== "SEMUA" || valThn !== "SEMUA")) {
+                document.getElementById('filterTanggal').value = "";
+            }
+
+            const tglFix = document.getElementById('filterTanggal').value;
+            const blnFix = document.getElementById('filterBulan').value;
+            const thnFix = document.getElementById('filterTahun').value;
+
+            let tiketTersaring = DATA_MASTER_TIKET.filter(t => {
+                if (!t.waktu || t.waktu === "-") return false;
+                const d = new Date(t.waktu); if (isNaN(d.getTime())) return false;
+
+                if (tglFix !== "") { return d.getFullYear() === new Date(tglFix).getFullYear() && d.getMonth() === new Date(tglFix).getMonth() && d.getDate() === new Date(tglFix).getDate() && (valMesin === "ALL" || t.mesin === valMesin); }
+                
+                let lolosBulan = (blnFix === "SEMUA") ? true : d.getMonth() === parseInt(blnFix);
+                let lolosTahun = (thnFix === "SEMUA") ? true : d.getFullYear() === parseInt(thnFix);
+                let lolosMesin = (valMesin === "ALL") ? true : t.mesin === valMesin;
+
+                return lolosBulan && lolosTahun && lolosMesin;
+            });
+
+            // 🟢 DEKLARASI PENAMPUNG BARU UNTUK AREA
+            let hBagian = {}, hMesin = {}, hTipe = {}, hDetail = {}, hMekanik = {};
+            let hRespond = {}, hRepair = {}, hTotal = {};
+            let hRespondArea = {}, hRepairArea = {}, hTotalArea = {};
+            
+            tiketTersaring.forEach(t => {
+                let mRes = timeToMinutes(t.respond);
+                let mRep = timeToMinutes(t.repair);
+                let mTot = timeToMinutes(t.total);
+
+                if (t.bagian && t.bagian !== "-") {
+                    hBagian[t.bagian] = (hBagian[t.bagian] || 0) + 1;
+                    // Akumulasi Waktu ke Bagian
+                    hRespondArea[t.bagian] = (hRespondArea[t.bagian] || 0) + mRes;
+                    hRepairArea[t.bagian] = (hRepairArea[t.bagian] || 0) + mRep;
+                    hTotalArea[t.bagian] = (hTotalArea[t.bagian] || 0) + mTot;
+                }
+                
+                if (t.mesin && t.mesin !== "-") {
+                    hMesin[t.mesin] = (hMesin[t.mesin] || 0) + 1;
+                    // Akumulasi Waktu ke Mesin
+                    hRespond[t.mesin] = (hRespond[t.mesin] || 0) + mRes;
+                    hRepair[t.mesin] = (hRepair[t.mesin] || 0) + mRep;
+                    hTotal[t.mesin] = (hTotal[t.mesin] || 0) + mTot;
+                }
+                if (t.tipe && t.tipe !== "-") hTipe[t.tipe] = (hTipe[t.tipe] || 0) + 1;
+                if (t.detail && t.detail !== "-") hDetail[t.detail] = (hDetail[t.detail] || 0) + 1;
+                if (t.mekanik && t.mekanik !== "-" && t.mekanik !== "") hMekanik[t.mekanik] = (hMekanik[t.mekanik] || 0) + 1;
+            });
+
+            updateKandunganChart(chartBagian, hBagian); updateKandunganChart(chartMesin, hMesin);
+            updateKandunganChart(chartTipe, hTipe); updateKandunganChart(chartDetail, hDetail);
+            updateKandunganChart(chartMekanik, hMekanik);
+            
+            updateKandunganChart(chartRespond, hRespond);
+            updateKandunganChart(chartRepair, hRepair);
+            updateKandunganChart(chartTotalTime, hTotal);
+
+            // Update Chart Area Baru
+            updateKandunganChart(chartRespondArea, hRespondArea);
+            updateKandunganChart(chartRepairArea, hRepairArea);
+            updateKandunganChart(chartTotalTimeArea, hTotalArea);
+
+            let teksKet = `Menampilkan ${tiketTersaring.length} laporan.`;
+            document.getElementById('filterInfo').textContent = teksKet;
+        }
+
+        function updateKandunganChart(targetChart, kamusData) {
+            targetChart.data.labels = Object.keys(kamusData);
+            targetChart.data.datasets[0].data = Object.values(kamusData);
+            targetChart.update();
+        }
+
+        function bangunOpsiDinamis() {
+            const selectTahun = document.getElementById('filterTahun');
+            const selectMesin = document.getElementById('filterMesin');
+            
+            selectTahun.innerHTML = '<option value="SEMUA">-- Semua Tahun --</option>';
+            Array.from(TAHUN_TERSEDIA).sort((a,b) => b-a).forEach(th => { selectTahun.innerHTML += `<option value="${th}">${th}</option>`; });
+            
+            selectMesin.innerHTML = '<option value="ALL">-- Semua Mesin --</option>';
+            Array.from(MESIN_TERSEDIA).sort().forEach(m => { selectMesin.innerHTML += `<option value="${m}">${m}</option>`; });
+        }
+
+        function resetSemuaFilter() {
+            document.getElementById('filterTanggal').value = ""; document.getElementById('filterBulan').value = "SEMUA";
+            document.getElementById('filterTahun').value = "SEMUA"; document.getElementById('filterMesin').value = "ALL";
+            document.getElementById('pilihGrafik').value = "ALL";
+            bukaGrafik('ALL');
+        }
+
+        async function pullDashboardMetrics() {
+            const ind = document.getElementById('statusIndicator');
+            try {
+                const res = await fetch('/api/chart-data');
+                const dataGres = await res.json();
+                DATA_MASTER_TIKET = dataGres.raw_tickets || [];
+                
+                DATA_MASTER_TIKET.forEach(t => {
+                    if (t.waktu && t.waktu !== "-") { let d = new Date(t.waktu); if (!isNaN(d.getTime())) TAHUN_TERSEDIA.add(d.getFullYear()); }
+                    if (t.mesin && t.mesin !== "-") MESIN_TERSEDIA.add(t.mesin);
+                });
+
+                bangunOpsiDinamis(); jalankanFilterMultiDimensi('ALL'); 
+                ind.textContent = "✅ Connected & Cached"; ind.style.background = "#28a745";
+            } catch (error) { ind.textContent = "⚠️ Connection Interrupted"; ind.style.background = "#dc3545"; }
+        }
+
+        pullDashboardMetrics();
+        setInterval(pullDashboardMetrics, 30000); 
+    </script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Upload Bukti Repair Selesai</title>
+    <style>
+        :root { --oracle-blue: #00355f; --oracle-light: #f4f6f8; }
+        body { font-family: 'Segoe UI', Arial; background-color: var(--oracle-light); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box;}
+        .container { width: 100%; max-width: 450px; }
+        .header { background-color: #28a745; color: white; padding: 20px; border-radius: 6px 6px 0 0; text-align: center; }
+        .card { background: white; padding: 30px; border-radius: 0 0 6px 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .info-box { background: #e9ecef; padding: 15px; border-radius: 4px; margin-bottom: 25px; font-size: 13px; color: #333; line-height: 1.6; border-left: 4px solid var(--oracle-blue); }
+        .form-group { margin-bottom: 20px; }
+        label.main-label { font-weight: 600; display: block; margin-bottom: 8px; color: #333; font-size: 14px; }
+        
+        /* 🟢 TRIK CSS NYEMBUNYIIN TOMBOL CHOOSE FILE */
+        input[type="file"] { display: none; /* Sembunyikan tombol asli bawaan browser */ }
+        .custom-file-upload { display: inline-block; width: 100%; padding: 15px; border: 2px dashed #28a745; background-color: #f8f9fa; color: #28a745; text-align: center; font-weight: bold; border-radius: 4px; cursor: pointer; box-sizing: border-box; transition: 0.2s; font-size: 15px;}
+        .custom-file-upload:hover { background-color: #e9ecef; }
+        .file-status { display: block; text-align: center; font-size: 12px; color: #dc3545; margin-top: 5px; font-weight: bold; }
+
+        .btn-submit { width: 100%; background-color: #28a745; color: white; border: none; padding: 14px; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 14px; margin-bottom: 10px; transition: 0.2s; }
+        .btn-submit:hover { background-color: #218838; }
+        .btn-back { width: 100%; background-color: #6c757d; color: white; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 13px; transition: 0.2s; }
+        .btn-back:hover { background-color: #5a6268; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h2 style="margin: 0; font-size: 18px;">📸 Upload Bukti Repair</h2>
+            <p style="margin: 5px 0 0 0; font-size: 12px; opacity: 0.9;">Tahap Akhir Penyelesaian Tiket</p>
+        </div>
+        <div class="card">
+            <div class="info-box">
+                <strong>ID Tiket:</strong> {{ t[0] }}<br>
+                <strong>Mesin:</strong> {{ t[3] }} ({{ t[2] }})<br>
+                <strong>Detail Rusak:</strong> {{ t[4] }}<br>
+                <strong>Dikerjakan Oleh:</strong> {{ t[10] }}
+            </div>
+
+            <form action="/done/{{ t[0] }}" method="POST">
+                <div class="form-group">
+                    <label class="main-label">Ambil Foto Hasil Perbaikan (Wajib)</label>
+                    
+                    <label for="f" class="custom-file-upload" id="lbl-foto">
+                        📷 BUKA KAMERA & JEPRET
+                    </label>
+                    
+                    <input type="file" id="f" accept="image/*" capture="environment" required>
+                    <span class="file-status" id="status-foto">❌ Foto belum diambil</span>
+                    <input type="hidden" name="foto_selesai_base64" id="foto_b64" value="">
+                </div>
+                <button type="submit" class="btn-submit">✅ SUBMIT & MARK AS DONE</button>
+            </form>
+            
+            <a href="/mekanik" style="text-decoration: none;">
+                <button type="button" class="btn-back">⬅️ Batal & Kembali</button>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // 🟢 JAVASCRIPT: KOMPRESI GAMBAR OTOMATIS & WATERMARK TIMESTAMP
+        document.getElementById('f').addEventListener('change', function(e) {
+            const file = this.files[0];
+            if(!file) return;
+
+            // Beri tahu user bahwa proses kompresi sedang berjalan
+            document.getElementById('status-foto').style.color = '#00355f';
+            document.getElementById('status-foto').innerText = '⏳ Sedang memproses foto...';
+
+            const r = new FileReader();
+            r.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const max_size = 800; // Resolusi maksimal batas lebar/tinggi
+
+                    // Logika mengecilkan proporsi ukuran
+                    if (width > height) {
+                        if (width > max_size) {
+                            height *= max_size / width;
+                            width = max_size;
+                        }
+                    } else {
+                        if (height > max_size) {
+                            width *= max_size / height;
+                            height = max_size;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // 🟢 MENCETAK WATERMARK TANGGAL DI FOTO
+                    const now = new Date();
+                    const waktuString = now.toLocaleString('id-ID', { 
+                        year: 'numeric', month: '2-digit', day: '2-digit', 
+                        hour: '2-digit', minute: '2-digit', second: '2-digit' 
+                    });
+
+                    ctx.font = "bold 24px Arial";
+                    const textWidth = ctx.measureText(waktuString).width;
+                    
+                    // Background kotak hitam transparan di pojok kanan bawah
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; 
+                    ctx.fillRect(width - textWidth - 30, height - 50, textWidth + 20, 40);
+
+                    // Teks tanggal warna kuning
+                    ctx.fillStyle = "#FFD700"; 
+                    ctx.fillText(waktuString, width - textWidth - 20, height - 22);
+                    // 🟢 SELESAI CETAK WATERMARK
+
+                    // Konversi ke format JPEG dengan kualitas 70% (0.7)
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    // Masukkan hasil kompresi ke input hidden (Diterima oleh Python Backend)
+                    document.getElementById('foto_b64').value = compressedBase64;
+
+                    // Mengubah tampilan tombol jadi sukses
+                    document.getElementById('lbl-foto').style.backgroundColor = '#d4edda';
+                    document.getElementById('lbl-foto').style.borderColor = '#28a745';
+                    document.getElementById('lbl-foto').style.color = '#155724';
+                    document.getElementById('lbl-foto').innerText = '✅ FOTO BUKTI DIAMBIL';
+                    document.getElementById('status-foto').style.color = '#28a745';
+                    document.getElementById('status-foto').innerText = 'Foto & Timestamp siap di-submit!';
+                };
+                img.src = evt.target.result;
+            };
+            r.readAsDataURL(file);
+        });
+    </script>
+</body>
+</html>

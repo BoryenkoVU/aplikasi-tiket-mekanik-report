@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Ticketing Request</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <style>
+        :root { --oracle-blue: #00355f; --oracle-light: #f4f6f8; }
+        body { font-family: 'Segoe UI', Arial; background-color: var(--oracle-light); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { width: 100%; max-width: 500px; padding: 20px; box-sizing: border-box; }
+        .header { background-color: var(--oracle-blue); color: white; padding: 20px; border-radius: 4px 4px 0 0; text-align: center; }
+        .card { background: white; padding: 30px; border-radius: 0 0 4px 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 20px; }
+        label { font-weight: 600; display: block; margin-bottom: 8px; }
+        select, textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ced4da; box-sizing: border-box; border-radius: 4px; }
+        
+        /* 🟢 TRIK CSS TOMBOL KAMERA KUSTOM */
+        input[type="file"] { display: none; }
+        .custom-file-upload { display: inline-block; width: 100%; padding: 12px; border: 2px dashed var(--oracle-blue); background-color: #f8f9fa; color: var(--oracle-blue); text-align: center; font-weight: bold; border-radius: 4px; cursor: pointer; box-sizing: border-box; transition: 0.2s; }
+        .custom-file-upload:hover { background-color: #e9ecef; }
+        .file-status { display: block; text-align: center; font-size: 12px; color: #dc3545; margin-top: 5px; font-weight: bold; }
+        
+        button[type="submit"] { width: 100%; background-color: var(--oracle-blue); color: white; border: none; padding: 12px; cursor: pointer; font-weight: 600; border-radius: 4px; margin-top: 10px; transition: 0.2s;}
+        button[type="submit"]:hover { background-color: #002340; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header"><h2>🎫 Ticketing Request</h2></div>
+        <div class="card">
+            <form action="/submit" method="POST">
+                <div class="form-group"><label>Bagian</label>
+                    <select name="bagian_mesin" id="b" required onchange="u()">
+                        <option value="">-- Pilih --</option>
+                        <option value="Coil Pocket">Coil Pocket</option>
+                        <option value="Coil Bonel">Coil Bonel</option>
+                        <option value="Quilting">Quilting</option>
+                    </select>
+                </div>
+                
+                <div class="form-group"><label>Nama Mesin</label>
+                    <select name="nama_mesin" id="m" required onchange="u_detail()">
+                        <option value="">-- Pilih Bagian Terlebih Dahulu --</option>
+                    </select>
+                </div>
+                
+                <div class="form-group"><label>Detail Kerusakan</label>
+                    <select name="detail_rusak" id="dr" required>
+                        <option value="">-- Pilih Nama Mesin Terlebih Dahulu --</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tipe Jenis</label>
+                    <select name="tipe_jenis" id="tj" required>
+                        <option value="">-- Pilih Tipe Jenis --</option>
+                        <option value="tipe 1">tipe 1</option>
+                        <option value="tipe 2">tipe 2</option>
+                        <option value="tipe 3">tipe 3</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>📸 Foto Kerusakan (Wajib Jepret Langsung)</label>
+                    <label for="f" class="custom-file-upload" id="lbl-foto">
+                        📷 BUKA KAMERA & JEPRET
+                    </label>
+                    <input type="file" id="f" accept="image/*" capture="environment" required> 
+                    <span class="file-status" id="status-foto">❌ Foto belum diambil</span>
+                    <input type="hidden" name="foto_base64" id="fb">
+                </div>
+                
+                <button type="submit">🚀 SUBMIT REPORT</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 🟢 LOGIKA POP-UP SWEETALERT2 KETIKA SUKSES
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('success') === 'true') {
+            Swal.fire({
+                title: 'Berhasil!',
+                text: 'Tiket Request berhasil dikirim ke mekanik.',
+                icon: 'success',
+                confirmButtonColor: '#00355f'
+            }).then(() => {
+                // Hapus tulisan ?success=true dari URL biar rapi lagi
+                window.history.replaceState(null, null, window.location.pathname);
+            });
+        }
+
+        // Data Mesin
+        const d = {
+            "Coil Pocket": {
+                "Coil Pocket 1": ["Kerusakan CP1-1", "Kerusakan CP1-2", "Kerusakan CP1-3", "Kerusakan CP1-4"],
+                "Coil Pocket 2": ["Kerusakan CP2-1", "Kerusakan CP2-2", "Kerusakan CP2-3", "Kerusakan CP2-4"],
+                "Coil Pocket 3": ["Kerusakan CP3-1", "Kerusakan CP3-2", "Kerusakan CP3-3", "Kerusakan CP3-4"]
+            },
+            "Coil Bonel": {
+                "Coil Bonel 1": ["Kerusakan CB1-1", "Kerusakan CB1-2", "Kerusakan CB1-3", "Kerusakan CB1-4"],
+                "Coil Bonel 2": ["Kerusakan CB2-1", "Kerusakan CB2-2", "Kerusakan CB2-3", "Kerusakan CB2-4"],
+                "Coil Bonel 3": ["Kerusakan CB3-1", "Kerusakan CB3-2", "Kerusakan CB3-3", "Kerusakan CB3-4"]
+            },
+            "Quilting": {
+                "Quilting 1": ["Kerusakan Q1-1", "Kerusakan Q1-2", "Kerusakan Q1-3", "Kerusakan Q1-4"],
+                "Quilting 2": ["Kerusakan Q2-1", "Kerusakan Q2-2", "Kerusakan Q2-3", "Kerusakan Q2-4"],
+                "Quilting 3": ["Kerusakan Q3-1", "Kerusakan Q3-2", "Kerusakan Q3-3", "Kerusakan Q3-4"]
+            }
+        };
+
+        function u() {
+            const b = document.getElementById('b').value;
+            const m = document.getElementById('m');
+            const dr = document.getElementById('dr');
+            
+            m.innerHTML = '<option value="">-- Pilih Mesin --</option>';
+            dr.innerHTML = '<option value="">-- Pilih Nama Mesin Terlebih Dahulu --</option>';
+            
+            if(d[b]) {
+                Object.keys(d[b]).forEach(i => m.innerHTML += `<option value="${i}">${i}</option>`);
+            }
+        }
+
+        function u_detail() {
+            const b = document.getElementById('b').value;
+            const m = document.getElementById('m').value;
+            const dr = document.getElementById('dr');
+            
+            dr.innerHTML = '<option value="">-- Pilih Detail Kerusakan --</option>';
+            
+            if(d[b] && d[b][m]) {
+                d[b][m].forEach(i => dr.innerHTML += `<option value="${i}">${i}</option>`);
+            }
+        }
+
+        // 🟢 JAVASCRIPT: KOMPRESI GAMBAR OTOMATIS & WATERMARK TIMESTAMP
+        document.getElementById('f').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Beri tahu user bahwa proses kompresi sedang berjalan
+            document.getElementById('status-foto').style.color = '#00355f';
+            document.getElementById('status-foto').innerText = '⏳ Sedang memproses foto...';
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const max_size = 800; // Resolusi maksimal batas lebar/tinggi (800px)
+
+                    // Logika mengecilkan proporsi ukuran
+                    if (width > height) {
+                        if (width > max_size) {
+                            height *= max_size / width;
+                            width = max_size;
+                        }
+                    } else {
+                        if (height > max_size) {
+                            width *= max_size / height;
+                            height = max_size;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // 🟢 MENCETAK WATERMARK TANGGAL DI FOTO
+                    const now = new Date();
+                    const waktuString = now.toLocaleString('id-ID', { 
+                        year: 'numeric', month: '2-digit', day: '2-digit', 
+                        hour: '2-digit', minute: '2-digit', second: '2-digit' 
+                    });
+
+                    ctx.font = "bold 24px Arial";
+                    const textWidth = ctx.measureText(waktuString).width;
+                    
+                    // Background kotak hitam transparan di pojok kanan bawah
+                    ctx.fillStyle = "rgba(0, 0, 0, 0.6)"; 
+                    ctx.fillRect(width - textWidth - 30, height - 50, textWidth + 20, 40);
+
+                    // Teks tanggal warna kuning
+                    ctx.fillStyle = "#FFD700"; 
+                    ctx.fillText(waktuString, width - textWidth - 20, height - 22);
+                    // 🟢 SELESAI CETAK WATERMARK
+
+                    // Konversi ke format JPEG dengan kualitas 70% (0.7)
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    // Masukkan hasil kompresi ke input hidden (Diterima oleh Python backend)
+                    document.getElementById('fb').value = compressedBase64;
+
+                    // Mengubah UI tanda sukses
+                    document.getElementById('lbl-foto').style.backgroundColor = '#d4edda';
+                    document.getElementById('lbl-foto').style.borderColor = '#28a745';
+                    document.getElementById('lbl-foto').style.color = '#155724';
+                    document.getElementById('lbl-foto').innerText = '✅ FOTO BERHASIL DIAMBIL';
+                    document.getElementById('status-foto').style.color = '#28a745';
+                    document.getElementById('status-foto').innerText = 'Foto & Timestamp siap di-submit!';
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+    </script>
+</body>
+</html>
